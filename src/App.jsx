@@ -1,36 +1,79 @@
-import { useEffect, useState } from 'react'
-import { person, sections, personal, clientWork, tools, about, contact } from './content'
-import StickyNote from './components/StickyNote'
-import Wand from './components/Wand'
-import EcgTrace from './components/EcgTrace'
+import { useEffect, useRef, useState } from "react";
+import {
+  person,
+  sections,
+  personal,
+  clientWork,
+  tools,
+  about,
+  contact,
+} from "./content";
+import StickyNote from "./components/StickyNote";
+import Wand from "./components/Wand";
+import EcgTrace from "./components/EcgTrace";
+import FlowDiagram from "./components/FlowDiagram";
+import CountUp from "./components/CountUp";
+import Spine from "./components/Spine";
+import Lightbox from "./components/Lightbox";
+import { prefersReducedMotion } from "./lib/motion";
 
-const asset = (p) => import.meta.env.BASE_URL + p
+const asset = (p) => import.meta.env.BASE_URL + p;
 
 function useActiveSection(ids) {
-  const [active, setActive] = useState(null)
+  const [active, setActive] = useState(null);
   useEffect(() => {
-    const els = ids.map((id) => document.getElementById(id)).filter(Boolean)
-    if (!('IntersectionObserver' in window) || !els.length) return
-    const seen = new Map()
+    const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
+    if (!("IntersectionObserver" in window) || !els.length) return;
+    const seen = new Map();
     const io = new IntersectionObserver(
       (entries) => {
-        entries.forEach((e) => seen.set(e.target.id, e.isIntersecting))
-        const current = ids.find((id) => seen.get(id))
-        setActive(current ?? null)
+        entries.forEach((e) => seen.set(e.target.id, e.isIntersecting));
+        const current = ids.find((id) => seen.get(id));
+        setActive(current ?? null);
       },
       // a section counts as current while it crosses a band near the top of the screen
-      { rootMargin: '-30% 0px -60% 0px' },
-    )
-    els.forEach((el) => io.observe(el))
-    return () => io.disconnect()
-  }, [ids])
-  return active
+      { rootMargin: "-30% 0px -60% 0px" },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [ids]);
+  return active;
 }
 
-const SECTION_IDS = sections.map((s) => s.id)
+const SECTION_IDS = sections.map((s) => s.id);
+
+/* Section headings fade and rise 12px once as they come into view. Only headings below the first
+   screen are hidden, and only once this script runs, so nothing is ever stuck invisible. */
+function useReveal() {
+  useEffect(() => {
+    if (prefersReducedMotion() || !("IntersectionObserver" in window)) return;
+    const els = [...document.querySelectorAll(".reveal")].filter(
+      (el) => el.getBoundingClientRect().top > window.innerHeight,
+    );
+    els.forEach((el) => el.classList.add("is-hidden"));
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          e.target.classList.remove("is-hidden");
+          io.unobserve(e.target);
+        }),
+      { rootMargin: "0px 0px -12% 0px" },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => {
+      io.disconnect();
+      els.forEach((el) => el.classList.remove("is-hidden"));
+    };
+  }, []);
+}
+
+const SpineDot = () => (
+  <span className="spine-dot" data-spine-dot aria-hidden="true" />
+);
 
 function Nav() {
-  const active = useActiveSection(SECTION_IDS)
+  const active = useActiveSection(SECTION_IDS);
   return (
     <header className="topbar">
       <div className="topbar-inner">
@@ -41,7 +84,10 @@ function Nav() {
           <ul className="nav-list">
             {sections.map((s) => (
               <li key={s.id}>
-                <a href={`#${s.id}`} aria-current={active === s.id ? 'true' : undefined}>
+                <a
+                  href={`#${s.id}`}
+                  aria-current={active === s.id ? "true" : undefined}
+                >
                   <span className="nav-long">{s.label}</span>
                   <span className="nav-short">{s.short}</span>
                 </a>
@@ -49,12 +95,16 @@ function Nav() {
             ))}
           </ul>
         </nav>
-        <a className="button button--small topbar-resume" href={asset(person.resume)} download>
+        <a
+          className="button button--small topbar-resume"
+          href={asset(person.resume)}
+          download
+        >
           Résumé
         </a>
       </div>
     </header>
-  )
+  );
 }
 
 function Links({ email = true }) {
@@ -65,7 +115,13 @@ function Links({ email = true }) {
         <span className="resume-meta">
           PDF
           <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13.5h10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" />
+            <path
+              d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13.5h10"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="square"
+            />
           </svg>
         </span>
       </a>
@@ -74,26 +130,39 @@ function Links({ email = true }) {
           Email me
         </a>
       )}
-      <a className="text-link" href={person.links.linkedin} target="_blank" rel="noreferrer">
+      <a
+        className="text-link"
+        href={person.links.linkedin}
+        target="_blank"
+        rel="noreferrer"
+      >
         LinkedIn
       </a>
-      <a className="text-link" href={person.links.github} target="_blank" rel="noreferrer">
+      <a
+        className="text-link"
+        href={person.links.github}
+        target="_blank"
+        rel="noreferrer"
+      >
         GitHub
       </a>
     </div>
-  )
+  );
 }
 
 function SectionHead({ index, label, title, intro }) {
   return (
     <div className="section-head">
-      <p className="section-label">
-        {index}. {label}
-      </p>
-      <h2>{title}</h2>
-      {intro && <p className="section-intro">{intro}</p>}
+      <SpineDot />
+      <div className="reveal">
+        <p className="section-label">
+          {index}. {label}
+        </p>
+        <h2>{title}</h2>
+        {intro && <p className="section-intro">{intro}</p>}
+      </div>
     </div>
-  )
+  );
 }
 
 function Stack({ items }) {
@@ -103,7 +172,7 @@ function Stack({ items }) {
         <li key={s}>{s}</li>
       ))}
     </ul>
-  )
+  );
 }
 
 function Project({ data, demo, id }) {
@@ -119,25 +188,31 @@ function Project({ data, demo, id }) {
       </div>
       <div className="project-demo">{demo}</div>
     </article>
-  )
+  );
 }
 
 function Case({ c }) {
   return (
     <article className="case">
       <div className="case-lead">
+        <p className="case-kind">{c.kind}</p>
         <h3>{c.client}</h3>
         <p className="case-context">{c.context}</p>
-        <dl className="results">
-          {c.results.map((r) => (
-            <div key={r.label}>
-              <dt>{r.figure}</dt>
-              <dd>{r.label}</dd>
-            </div>
-          ))}
-        </dl>
+        {c.results.length > 0 && (
+          <dl className="results">
+            {c.results.map((r) => (
+              <div key={r.label}>
+                <dt>
+                  <CountUp figure={r.figure} />
+                </dt>
+                <dd>{r.label}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
       <div className="case-work">
+        <FlowDiagram type={c.flow} />
         {c.groups.map((g) => (
           <div key={g.label}>
             <h4>{g.label}</h4>
@@ -150,16 +225,34 @@ function Case({ c }) {
         ))}
       </div>
     </article>
-  )
+  );
 }
 
-function Tool({ t }) {
+function Tool({ t, onZoom }) {
   return (
-    <article className={`tool${t.shot ? ' has-shot' : ''}`}>
+    <article className={`tool${t.shot ? " has-shot" : ""}`}>
       {t.shot && (
         <figure className="shot">
-          <a href={asset(t.shot.src)} target="_blank" rel="noreferrer">
-            <img src={asset(t.shot.src)} width={t.shot.w} height={t.shot.h} alt={t.shot.alt} loading="lazy" decoding="async" />
+          <a
+            href={asset(t.shot.src)}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Open the ${t.name} screenshot full size`}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)
+                return;
+              e.preventDefault();
+              onZoom({ ...t.shot, url: asset(t.shot.src) });
+            }}
+          >
+            <img
+              src={asset(t.shot.src)}
+              width={t.shot.w}
+              height={t.shot.h}
+              alt={t.shot.alt}
+              loading="lazy"
+              decoding="async"
+            />
           </a>
         </figure>
       )}
@@ -170,11 +263,13 @@ function Tool({ t }) {
         <Stack items={t.stack} />
       </div>
     </article>
-  )
+  );
 }
 
 export default function App() {
-  const { fluentNotes, alohomora, ecg } = personal
+  const { fluentNotes, alohomora, ecg } = personal;
+  const lightbox = useRef(null);
+  useReveal();
   return (
     <>
       <a className="skip-link" href="#personal">
@@ -182,22 +277,39 @@ export default function App() {
       </a>
       <Nav />
       <main id="top">
+        <Spine />
         <section className="hero wrap" aria-labelledby="headline">
           <h1 id="headline">
             {person.headline[0]}
             <br />
-            {person.headline[1].replace(/\.$/, '')}
-            <span className="pulse" aria-hidden="true" />
+            {person.headline[1].replace(/\.$/, "")}
+            <span className="stop" aria-hidden="true" />
             <span className="visually-hidden">.</span>
           </h1>
           <p className="hero-intro">{person.intro}</p>
           <Links />
         </section>
 
-        <section id="personal" className="section wrap" aria-labelledby="h-personal">
-          <SectionHead index={1} label="Personal projects" title={<span id="h-personal">{personal.title}</span>} />
-          <Project id="fluent-notes" data={fluentNotes} demo={<StickyNote downloadHref={person.links.fluentNotes} />} />
-          <Project id="alohomora" data={alohomora} demo={<Wand features={alohomora.features} />} />
+        <section
+          id="personal"
+          className="section wrap"
+          aria-labelledby="h-personal"
+        >
+          <SectionHead
+            index={1}
+            label="Personal projects"
+            title={<span id="h-personal">{personal.title}</span>}
+          />
+          <Project
+            id="fluent-notes"
+            data={fluentNotes}
+            demo={<StickyNote downloadHref={person.links.fluentNotes} />}
+          />
+          <Project
+            id="alohomora"
+            data={alohomora}
+            demo={<Wand features={alohomora.features} />}
+          />
           <article className="project project--wide" id="ecg">
             <div className="project-text">
               <h3>{ecg.name}</h3>
@@ -220,7 +332,11 @@ export default function App() {
           </article>
         </section>
 
-        <section id="client-work" className="section section--blue" aria-labelledby="h-client">
+        <section
+          id="client-work"
+          className="section section--blue"
+          aria-labelledby="h-client"
+        >
           <div className="wrap">
             <SectionHead
               index={2}
@@ -256,17 +372,34 @@ export default function App() {
           />
           <div className="tools">
             {tools.items.map((t) => (
-              <Tool key={t.id} t={t} />
+              <Tool
+                key={t.id}
+                t={t}
+                onZoom={(s) => lightbox.current?.open(s)}
+              />
             ))}
           </div>
         </section>
 
         <section className="section wrap about" aria-labelledby="h-about">
-          <h2 id="h-about" className="about-title">
-            Background
-          </h2>
+          <div className="section-head">
+            <SpineDot />
+            <h2 id="h-about" className="about-title reveal">
+              Background
+            </h2>
+          </div>
           <div className="about-grid">
-            <div>
+            <ol className="timeline" aria-label="Timeline, oldest first">
+              {about.timeline.map((t) => (
+                <li key={t.what}>
+                  <span className="tl-dot" data-spine-dot aria-hidden="true" />
+                  <span className="tl-when">{t.when}</span>
+                  <span className="tl-what">{t.what}</span>
+                  {t.note && <span className="tl-note">{t.note}</span>}
+                </li>
+              ))}
+            </ol>
+            <div className="about-stack">
               <h3>What I work with</h3>
               <dl className="skills">
                 {about.stack.map((s) => (
@@ -277,33 +410,13 @@ export default function App() {
                 ))}
               </dl>
             </div>
-            <div>
-              <h3>Where I have worked and studied</h3>
-              <ul className="timeline">
-                {about.timeline.map((t) => (
-                  <li key={t.what}>
-                    <span>{t.when}</span>
-                    {t.what}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h3>Certifications</h3>
-              <ul className="timeline">
-                {about.credentials.map((c) => (
-                  <li key={c.name}>
-                    <span>{c.by}</span>
-                    {c.name}
-                  </li>
-                ))}
-              </ul>
-            </div>
           </div>
         </section>
 
         <section className="contact wrap" aria-labelledby="h-contact">
-          <h2 id="h-contact">{contact.title}</h2>
+          <h2 id="h-contact" className="reveal">
+            {contact.title}
+          </h2>
           <p className="hero-intro">{contact.body}</p>
           <p className="contact-email">
             <a href={`mailto:${person.email}`}>{person.email}</a>
@@ -314,6 +427,7 @@ export default function App() {
       <footer className="footer wrap">
         <p>Sanah Naik, Pune. Built with React and Vite.</p>
       </footer>
+      <Lightbox ref={lightbox} />
     </>
-  )
+  );
 }

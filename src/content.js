@@ -73,58 +73,59 @@ export const personal = {
 export const clientWork = {
   title: 'My day job',
   intro:
-    'Since June 2024 I have been a Technical Consultant at Dassault Systèmes. We deliver 3DEXPERIENCE, its enterprise platform, to large clients: I write the custom code and I run the servers. Client names stay private.',
+    'Since June 2024 I have been a Technical Consultant at Dassault Systèmes. We deliver 3DEXPERIENCE, its enterprise platform, to large clients: I build the software around it and I run the servers.',
   cases: [
     {
       client: 'A maritime classification body',
-      context: 'Their engineers and surveyors work in custom web apps built on the platform.',
-      results: [
-        { figure: '30 → 5 min', label: 'per deployment, after the pipeline' },
-        { figure: '46', label: 'priority issues fixed and shipped' },
-      ],
+      kind: 'Web app + integration',
+      flow: 'survey',
+      context:
+        'When a ship comes in for survey, inspectors measure how much steel is left in its hull plating. I built the web app surveyors use to enter those readings, and it turns them into an accurate thickness certificate. The app runs on its own servers, separate from 3DEXPERIENCE.',
+      results: [],
       groups: [
-        {
-          label: 'Infrastructure',
-          items: [
-            'Built a Jenkins pipeline that automates each release: build the services, back up the database, stop, deploy and restart.',
-            'Wrote the Linux deployment guide the team now follows.',
-          ],
-        },
         {
           label: 'Code',
           items: [
-            'Took over an inherited Spring Boot application and fixed 46 priority issues, through user testing to the client’s sign-off.',
-            'Made the interface changes the client asked for.',
+            'Built the surveyor app: Spring Boot services behind an API gateway, the measurement forms, the rule checks, and the certificate it produces.',
+            'Now building a two-way link with the ship’s virtual twin: the app pulls the ship’s compartments and survey scope from the 3D model, and sends the measurements back onto it.',
+          ],
+        },
+        {
+          label: 'Infrastructure',
+          items: [
+            'Wrote the Linux deployment guide the team now follows.',
           ],
         },
       ],
     },
     {
       client: 'A large automotive manufacturer',
-      context: 'Their supplier-sourcing workflow moved to a new platform version and had to talk to SAP.',
+      kind: 'Integration',
+      flow: 'sap',
+      context:
+        'The client’s buyers decide where each part is sourced in 3DEXPERIENCE, but purchasing runs in SAP. I built the two-way integration between them.',
       results: [
-        { figure: '70 s → 1.1 s', label: 'dashboard load time' },
-        { figure: 'Daily', label: 'production deployments' },
+        { figure: '19', label: 'message queues between the two systems' },
+        { figure: '2', label: 'directions: 3DEXPERIENCE to SAP, and back' },
       ],
       groups: [
         {
-          label: 'Infrastructure',
-          items: [
-            'Ran daily production deployments inside a fixed two-hour evening window, with backups and a rollback plan for each one.',
-          ],
-        },
-        {
           label: 'Code',
           items: [
-            'Wrote the SAP integration with a colleague: systems exchange messages over ActiveMQ queues, supplier data is checked against SAP and internal records, and approved data is pushed back.',
-            'Rewrote the slow query behind a dashboard with a colleague, taking it from about 70 seconds to about 1.1.',
+            'A Spring Boot middleware on ActiveMQ, with separate queues in each direction.',
+            'Out to SAP: approved sourcing decisions, with the parts, suppliers and costs behind them.',
+            'Back from SAP: supplier details, part categories, import duty and landing costs, and the class library.',
+            'Before anything is saved, parts lists and supplier records are checked against SAP and the client’s own records.',
           ],
         },
       ],
     },
     {
       client: 'A large engineering and shipbuilding company',
-      context: 'Their design teams work on the platform across four environments, from development to production.',
+      kind: 'Infrastructure',
+      flow: 'install',
+      context:
+        'I was their infrastructure consultant: I installed and configured the full platform across four environments, from development to production, and wrote the documentation and procedures their team runs it by.',
       results: [
         { figure: '4', label: 'environments installed and upgraded, with no rollbacks' },
         { figure: '2', label: 'major platform releases rolled out' },
@@ -168,8 +169,8 @@ export const clientWork = {
 }
 
 export const tools = {
-  title: 'Nobody asked for these. The team uses them anyway.',
-  intro: 'Built on my own initiative, on top of my client work. Screens show demo data.',
+  title: 'Small problems I noticed, and fixed.',
+  intro: 'I build these alongside my client work, whenever I see the team losing time to the same job. The screens use demo data.',
   items: [
     {
       id: 'infrainsight',
@@ -221,17 +222,23 @@ export const about = {
     { group: 'Data', items: 'Oracle, SQL Server, SQLite' },
     { group: 'Infrastructure', items: 'Linux (RHEL), Windows Server, TomEE, Apache, HAProxy, Jenkins' },
   ],
+  // oldest first: the line down the page runs into it from the top
   timeline: [
-    { when: 'Jun 2024 to now', what: 'Technical Consultant, Dassault Systèmes' },
+    { when: '2020 to 2024', what: 'B.E. Computer Engineering', note: 'Bharati Vidyapeeth College of Engineering for Women, Pune' },
+    {
+      when: 'Feb to Aug 2023',
+      what: 'Software engineer intern, Garg Group',
+      note: 'Built pages for a warehousing business that show where each item is stored.',
+    },
+    { when: 'Feb 2024', what: 'AWS Certified Cloud Practitioner' },
+    { when: '2024', what: 'ECG papers published', note: 'INDIACom 2024 (IEEE) and the International Journal of Information Technology (Springer)' },
     { when: 'Feb to Jun 2024', what: 'Intern, Industry Process Consultant, Dassault Systèmes' },
-    { when: 'Feb to Aug 2023', what: 'Software engineer intern, Garg Group' },
-    { when: '2020 to 2024', what: 'B.E. Computer Engineering, Bharati Vidyapeeth College of Engineering for Women, Pune' },
-  ],
-  credentials: [
-    { name: 'Infrastructure Consultant Certification', by: 'Dassault Systèmes, 2025' },
-    { name: '3DEXPERIENCE Architecture Fundamentals, Level 1', by: 'Dassault Systèmes, 2025' },
-    { name: '3DEXPERIENCE Installation Fundamentals, Level 1', by: 'Dassault Systèmes, 2025' },
-    { name: 'AWS Certified Cloud Practitioner', by: 'Amazon Web Services, 2024' },
+    { when: 'Jun 2024 to now', what: 'Technical Consultant, Dassault Systèmes' },
+    {
+      when: '2025',
+      what: 'Dassault Systèmes certifications',
+      note: 'Infrastructure Consultant; 3DEXPERIENCE Architecture Fundamentals, Level 1; 3DEXPERIENCE Installation Fundamentals, Level 1',
+    },
   ],
 }
 
