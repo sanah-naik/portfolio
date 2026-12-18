@@ -1,75 +1,315 @@
-import { useCallback, useEffect, useState } from 'react'
-import Immersive from './components/Immersive'
-import Classic from './components/Classic'
-import Loader from './components/Loader'
-import { person } from './content'
-import { mark, fail } from './lib/boot'
+import { useEffect, useState } from 'react'
+import { person, sections, personal, clientWork, tools, about, contact } from './content'
+import StickyNote from './components/StickyNote'
+import Wand from './components/Wand'
+import EcgTrace from './components/EcgTrace'
 
-function webglAvailable() {
-  try {
-    const c = document.createElement('canvas')
-    return !!c.getContext('webgl2')
-  } catch {
-    return false
-  }
+const asset = (p) => import.meta.env.BASE_URL + p
+
+function useActiveSection(ids) {
+  const [active, setActive] = useState(null)
+  useEffect(() => {
+    const els = ids.map((id) => document.getElementById(id)).filter(Boolean)
+    if (!('IntersectionObserver' in window) || !els.length) return
+    const seen = new Map()
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => seen.set(e.target.id, e.isIntersecting))
+        const current = ids.find((id) => seen.get(id))
+        setActive(current ?? null)
+      },
+      // a section counts as current while it crosses a band near the top of the screen
+      { rootMargin: '-30% 0px -60% 0px' },
+    )
+    els.forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [ids])
+  return active
 }
 
-// Phones, reduced motion and machines without WebGL 2 start in the classic view.
-function initialView() {
-  const saved = localStorage.getItem('view')
-  if (saved === 'classic' || saved === 'immersive') return saved
-  const small = window.matchMedia('(max-width: 760px)').matches
-  const coarse = window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  return small || coarse || still || !webglAvailable() ? 'classic' : 'immersive'
+const SECTION_IDS = sections.map((s) => s.id)
+
+function Nav() {
+  const active = useActiveSection(SECTION_IDS)
+  return (
+    <header className="topbar">
+      <div className="topbar-inner">
+        <a className="wordmark" href="#top">
+          {person.name}
+        </a>
+        <nav aria-label="Sections">
+          <ul className="nav-list">
+            {sections.map((s) => (
+              <li key={s.id}>
+                <a href={`#${s.id}`} aria-current={active === s.id ? 'true' : undefined}>
+                  <span className="nav-long">{s.label}</span>
+                  <span className="nav-short">{s.short}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <a className="button button--small button--quiet topbar-resume" href={asset(person.resume)} download>
+          Résumé
+        </a>
+      </div>
+    </header>
+  )
+}
+
+function Links({ email = true }) {
+  return (
+    <div className="link-row">
+      <a className="button" href={asset(person.resume)} download>
+        Download résumé
+      </a>
+      {email && (
+        <a className="button button--quiet" href={`mailto:${person.email}`}>
+          Email me
+        </a>
+      )}
+      <a className="text-link" href={person.links.linkedin} target="_blank" rel="noreferrer">
+        LinkedIn
+      </a>
+      <a className="text-link" href={person.links.github} target="_blank" rel="noreferrer">
+        GitHub
+      </a>
+    </div>
+  )
+}
+
+function SectionHead({ index, label, title, intro }) {
+  return (
+    <div className="section-head">
+      <p className="section-label">
+        {index}. {label}
+      </p>
+      <h2>{title}</h2>
+      {intro && <p className="section-intro">{intro}</p>}
+    </div>
+  )
+}
+
+function Stack({ items }) {
+  return (
+    <ul className="stack" aria-label="Built with">
+      {items.map((s) => (
+        <li key={s}>{s}</li>
+      ))}
+    </ul>
+  )
+}
+
+function Project({ data, demo, id }) {
+  return (
+    <article className="project" id={id}>
+      <div className="project-text">
+        <h3>{data.name}</h3>
+        <p className="project-what">{data.what}</p>
+        {data.body.map((p) => (
+          <p key={p}>{p}</p>
+        ))}
+        <Stack items={data.stack} />
+      </div>
+      <div className="project-demo">{demo}</div>
+    </article>
+  )
+}
+
+function Case({ c }) {
+  return (
+    <article className="case">
+      <h3>{c.client}</h3>
+      <p className="case-context">{c.context}</p>
+      <dl className="results">
+        {c.results.map((r) => (
+          <div key={r.label}>
+            <dt>{r.figure}</dt>
+            <dd>{r.label}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="case-work">
+        <div>
+          <h4>Infrastructure</h4>
+          <ul>
+            {c.infra.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h4>Code</h4>
+          <ul>
+            {c.code.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+function Tool({ t }) {
+  return (
+    <article className={`tool${t.shot ? ' has-shot' : ''}`}>
+      {t.shot && (
+        <figure className="shot">
+          <a href={asset(t.shot.src)} target="_blank" rel="noreferrer">
+            <img src={asset(t.shot.src)} width={t.shot.w} height={t.shot.h} alt={t.shot.alt} loading="lazy" decoding="async" />
+          </a>
+        </figure>
+      )}
+      <div className="tool-text">
+        <h3>{t.name}</h3>
+        <p className="project-what">{t.what}</p>
+        <p>{t.body}</p>
+        <Stack items={t.stack} />
+      </div>
+    </article>
+  )
 }
 
 export default function App() {
-  const [view, setView] = useState(initialView)
-  const [booting, setBooting] = useState(() => view === 'immersive' && !sessionStorage.getItem('booted'))
-
-  useEffect(() => {
-    document.fonts?.ready.then(() => mark('fonts'))
-  }, [])
-
-  const toggle = () => {
-    const next = view === 'immersive' ? 'classic' : 'immersive'
-    localStorage.setItem('view', next)
-    setView(next)
-    window.scrollTo(0, 0)
-  }
-
-  const done = useCallback(() => {
-    sessionStorage.setItem('booted', '1')
-    setBooting(false)
-  }, [])
-
-  const onSceneError = useCallback(() => {
-    fail('scene')
-    setView('classic')
-  }, [])
-
+  const { fluentNotes, alohomora, ecg } = personal
   return (
     <>
-      <a className="skip" href="#content">
-        Skip to content
+      <a className="skip-link" href="#personal">
+        Skip to the work
       </a>
-      <header className="topbar">
-        <a className="wordmark" href="#content">
-          {person.name}
-        </a>
-        <div className="topbar-actions">
-          <a className="topbar-email" href={`mailto:${person.email}`}>
-            {person.email}
-          </a>
-          <button className="view-toggle" type="button" aria-pressed={view === 'classic'} onClick={toggle}>
-            <span className="view-toggle-track" aria-hidden="true" />
-            Classic view
-          </button>
-        </div>
-      </header>
-      <div id="content">{view === 'immersive' ? <Immersive onSceneError={onSceneError} /> : <Classic />}</div>
-      {booting && view === 'immersive' && <Loader onDone={done} />}
+      <Nav />
+      <main id="top">
+        <section className="hero wrap" aria-labelledby="headline">
+          <h1 id="headline">
+            {person.headline[0]}
+            <br />
+            {person.headline[1]}
+          </h1>
+          <p className="hero-intro">{person.intro}</p>
+          <Links />
+        </section>
+
+        <section id="personal" className="section wrap" aria-labelledby="h-personal">
+          <SectionHead index={1} label="Personal projects" title={<span id="h-personal">{personal.title}</span>} />
+          <Project id="fluent-notes" data={fluentNotes} demo={<StickyNote downloadHref={person.links.fluentNotes} />} />
+          <Project id="alohomora" data={alohomora} demo={<Wand features={alohomora.features} />} />
+          <article className="project project--wide" id="ecg">
+            <div className="project-text">
+              <h3>{ecg.name}</h3>
+              <p className="project-what">{ecg.what}</p>
+              {ecg.body.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+            </div>
+            <EcgTrace />
+            <ul className="papers">
+              {ecg.papers.map((p) => (
+                <li key={p.href}>
+                  <a href={p.href} target="_blank" rel="noreferrer">
+                    {p.title}
+                  </a>
+                  <span>Published in {p.venue}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+        </section>
+
+        <section id="client-work" className="section section--tint" aria-labelledby="h-client">
+          <div className="wrap">
+            <SectionHead
+              index={2}
+              label="Client work at Dassault Systèmes"
+              title={<span id="h-client">{clientWork.title}</span>}
+              intro={clientWork.intro}
+            />
+            <div className="cases">
+              {clientWork.cases.map((c) => (
+                <Case key={c.client} c={c} />
+              ))}
+            </div>
+            <div className="lessons">
+              <h3>{clientWork.lessons.title}</h3>
+              <ul>
+                {clientWork.lessons.items.map((l) => (
+                  <li key={l.name}>
+                    <h4>{l.name}</h4>
+                    <p>{l.body}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section id="tools" className="section wrap" aria-labelledby="h-tools">
+          <SectionHead
+            index={3}
+            label="Tools I built at Dassault Systèmes"
+            title={<span id="h-tools">{tools.title}</span>}
+            intro={tools.intro}
+          />
+          <div className="tools">
+            {tools.items.map((t) => (
+              <Tool key={t.id} t={t} />
+            ))}
+          </div>
+        </section>
+
+        <section className="section wrap about" aria-labelledby="h-about">
+          <h2 id="h-about" className="about-title">
+            Background
+          </h2>
+          <div className="about-grid">
+            <div>
+              <h3>What I work with</h3>
+              <dl className="skills">
+                {about.stack.map((s) => (
+                  <div key={s.group}>
+                    <dt>{s.group}</dt>
+                    <dd>{s.items}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <div>
+              <h3>Where I have worked and studied</h3>
+              <ul className="timeline">
+                {about.timeline.map((t) => (
+                  <li key={t.what}>
+                    <span>{t.when}</span>
+                    {t.what}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h3>Certifications</h3>
+              <ul className="timeline">
+                {about.credentials.map((c) => (
+                  <li key={c.name}>
+                    <span>{c.by}</span>
+                    {c.name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section className="contact wrap" aria-labelledby="h-contact">
+          <h2 id="h-contact">{contact.title}</h2>
+          <p className="hero-intro">{contact.body}</p>
+          <p className="contact-email">
+            <a href={`mailto:${person.email}`}>{person.email}</a>
+          </p>
+          <Links email={false} />
+        </section>
+      </main>
+      <footer className="footer wrap">
+        <p>Sanah Naik, Pune. Built with React and Vite.</p>
+      </footer>
     </>
   )
 }
