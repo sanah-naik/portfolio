@@ -1,5 +1,6 @@
 # Keep the résumé PDF local — the repo is public.
 Sanah Naik Resume.pdf
+public/resume.pdf
 
 # Build
 node_modules/

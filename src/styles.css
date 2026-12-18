@@ -1,0 +1,282 @@
+@import '@fontsource-variable/big-shoulders-display';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+@import '@fontsource/martian-mono/300.css';
+@import '@fontsource/martian-mono/400.css';
+
+/* ---------- Tokens ---------- */
+:root {
+  /* colour: two temperatures. Cold metal is the system, warm blood is "alive". */
+  --oxblood: #2b0f16;
+  --oxblood-deep: #1e0a0f;
+  --oxblood-raised: #3a1620;
+  --steel: #8c97a0;
+  --steel-dim: #5d656c;
+  --bone: #ede6da;
+  --bone-dim: #b9ae9f;
+  --arterial: #e8253a;
+  --oxygen: #5fe1d6;
+
+  /* type */
+  --display: 'Big Shoulders Display Variable', 'Arial Narrow', sans-serif;
+  --body: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --mono: 'Martian Mono', ui-monospace, monospace;
+
+  /* scale: a fourth (1.333) from 18px body */
+  --t-small: 0.875rem;
+  --t-body: 1.125rem;
+  --t-lede: 1.5rem;
+  --t-h3: 2rem;
+  --t-h2: clamp(2.75rem, 6vw, 5.25rem);
+  --t-h1: clamp(3.5rem, 11vw, 10.5rem);
+
+  /* space: 8px base */
+  --s1: 0.5rem;
+  --s2: 1rem;
+  --s3: 1.5rem;
+  --s4: 2rem;
+  --s5: 3rem;
+  --s6: 4.5rem;
+  --s7: 7rem;
+
+  --measure: 34rem;
+  --gutter: clamp(1.25rem, 5vw, 5rem);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- Base ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--oxblood);
+  color: var(--bone);
+  font-family: var(--body);
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  font-size: var(--t-body);
+  line-height: 1.6;
+  font-weight: 400;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.01em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  max-width: var(--measure);
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  text-decoration-color: var(--steel);
+  transition: text-decoration-color 0.2s;
+}
+a:hover {
+  text-decoration-color: var(--arterial);
+}
+
+:focus-visible {
+  outline: 2px solid var(--oxygen);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+::selection {
+  background: var(--arterial);
+  color: var(--bone);
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Shared pieces ---------- */
+.kind {
+  font-size: var(--t-small);
+  color: var(--steel);
+}
+
+.lede {
+  font-size: var(--t-lede);
+  line-height: 1.3;
+  color: var(--bone);
+}
+
+.prose {
+  display: grid;
+  gap: var(--s2);
+  color: var(--bone-dim);
+}
+
+/* facts read as a spec sheet: each line ruled like a drawing's notes */
+.facts {
+  display: grid;
+  border-top: 1px solid var(--steel-dim);
+  max-width: var(--measure);
+}
+.facts li {
+  padding: 0.55rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--steel-dim) 55%, transparent);
+  font-size: var(--t-small);
+  color: var(--bone-dim);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.65rem 1.1rem;
+  border: 1px solid var(--bone);
+  background: transparent;
+  color: var(--bone);
+  font: 600 1rem/1 var(--body);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+.button:hover {
+  background: var(--bone);
+  color: var(--oxblood);
+}
+.button:active {
+  transform: translateY(1px);
+}
+.button--quiet {
+  border-color: var(--steel-dim);
+}
+
+.papers {
+  display: grid;
+  gap: var(--s2);
+  max-width: var(--measure);
+}
+.papers a {
+  display: grid;
+  gap: 0.2rem;
+  text-decoration: none;
+  padding: var(--s2) 0;
+  border-top: 1px solid var(--steel-dim);
+}
+.papers a:hover .paper-title {
+  text-decoration: underline;
+  text-decoration-color: var(--arterial);
+}
+.paper-title {
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--bone);
+}
+.paper-venue {
+  font-size: var(--t-small);
+  color: var(--steel);
+}
+
+/* top bar is shared by both views */
+.topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 20;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--gutter) var(--s4);
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgb(43 15 22 / 0.96) 55%, rgb(43 15 22 / 0));
+}
+.topbar > * {
+  pointer-events: auto;
+}
+.wordmark {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.35rem;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  font-size: var(--t-small);
+}
+.view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  background: none;
+  border: 0;
+  color: var(--bone);
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.view-toggle-track {
+  width: 2.1rem;
+  height: 1.1rem;
+  border: 1px solid var(--steel);
+  position: relative;
+}
+.view-toggle-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(1.1rem - 6px);
+  height: calc(1.1rem - 6px);
+  background: var(--bone);
+  transition: transform 0.25s var(--ease-out);
+}
+.view-toggle[aria-pressed='true'] .view-toggle-track::after {
+  transform: translateX(1rem);
+}
+
+@media (max-width: 640px) {
+  .topbar-email {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
