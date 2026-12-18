@@ -49,7 +49,7 @@ function Nav() {
             ))}
           </ul>
         </nav>
-        <a className="button button--small button--quiet topbar-resume" href={asset(person.resume)} download>
+        <a className="button button--small topbar-resume" href={asset(person.resume)} download>
           Résumé
         </a>
       </div>
@@ -60,11 +60,17 @@ function Nav() {
 function Links({ email = true }) {
   return (
     <div className="link-row">
-      <a className="button" href={asset(person.resume)} download>
-        Download résumé
+      <a className="resume-button" href={asset(person.resume)} download>
+        <span className="resume-label">Download résumé</span>
+        <span className="resume-meta">
+          PDF
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13.5h10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" />
+          </svg>
+        </span>
       </a>
       {email && (
-        <a className="button button--quiet" href={`mailto:${person.email}`}>
+        <a className="button" href={`mailto:${person.email}`}>
           Email me
         </a>
       )}
@@ -119,33 +125,29 @@ function Project({ data, demo, id }) {
 function Case({ c }) {
   return (
     <article className="case">
-      <h3>{c.client}</h3>
-      <p className="case-context">{c.context}</p>
-      <dl className="results">
-        {c.results.map((r) => (
-          <div key={r.label}>
-            <dt>{r.figure}</dt>
-            <dd>{r.label}</dd>
+      <div className="case-lead">
+        <h3>{c.client}</h3>
+        <p className="case-context">{c.context}</p>
+        <dl className="results">
+          {c.results.map((r) => (
+            <div key={r.label}>
+              <dt>{r.figure}</dt>
+              <dd>{r.label}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div className="case-work">
+        {c.groups.map((g) => (
+          <div key={g.label}>
+            <h4>{g.label}</h4>
+            <ul>
+              {g.items.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
           </div>
         ))}
-      </dl>
-      <div className="case-work">
-        <div>
-          <h4>Infrastructure</h4>
-          <ul>
-            {c.infra.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h4>Code</h4>
-          <ul>
-            {c.code.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-        </div>
       </div>
     </article>
   )
@@ -184,7 +186,9 @@ export default function App() {
           <h1 id="headline">
             {person.headline[0]}
             <br />
-            {person.headline[1]}
+            {person.headline[1].replace(/\.$/, '')}
+            <span className="pulse" aria-hidden="true" />
+            <span className="visually-hidden">.</span>
           </h1>
           <p className="hero-intro">{person.intro}</p>
           <Links />
@@ -216,7 +220,7 @@ export default function App() {
           </article>
         </section>
 
-        <section id="client-work" className="section section--tint" aria-labelledby="h-client">
+        <section id="client-work" className="section section--blue" aria-labelledby="h-client">
           <div className="wrap">
             <SectionHead
               index={2}

@@ -11,7 +11,7 @@ export const person = {
   resume: 'resume.pdf',
   links: {
     github: 'https://github.com/sanah-naik',
-    linkedin: 'https://www.linkedin.com/in/sanah-naik-',
+    linkedin: 'https://www.linkedin.com/in/sanah-naik-/',
     fluentNotes: 'https://github.com/sanah-naik/Fluent-Notes/releases/latest',
   },
 }
@@ -73,7 +73,7 @@ export const personal = {
 export const clientWork = {
   title: 'My day job',
   intro:
-    'Since June 2024 I have been a Technical Consultant at Dassault Systèmes, delivering 3DEXPERIENCE, its enterprise platform, for large clients. I write the custom code and I run the servers. Client names stay private.',
+    'Since June 2024 I have been a Technical Consultant at Dassault Systèmes. We deliver 3DEXPERIENCE, its enterprise platform, to large clients: I write the custom code and I run the servers. Client names stay private.',
   cases: [
     {
       client: 'A maritime classification body',
@@ -82,13 +82,21 @@ export const clientWork = {
         { figure: '30 → 5 min', label: 'per deployment, after the pipeline' },
         { figure: '46', label: 'priority issues fixed and shipped' },
       ],
-      infra: [
-        'Built a Jenkins pipeline that automates each release: build the services, back up the database, stop, deploy and restart.',
-        'Wrote the Linux deployment guide the team now follows.',
-      ],
-      code: [
-        'Took over an inherited Spring Boot application and fixed 46 priority issues, through user testing to the client’s sign-off.',
-        'Made the interface changes the client asked for.',
+      groups: [
+        {
+          label: 'Infrastructure',
+          items: [
+            'Built a Jenkins pipeline that automates each release: build the services, back up the database, stop, deploy and restart.',
+            'Wrote the Linux deployment guide the team now follows.',
+          ],
+        },
+        {
+          label: 'Code',
+          items: [
+            'Took over an inherited Spring Boot application and fixed 46 priority issues, through user testing to the client’s sign-off.',
+            'Made the interface changes the client asked for.',
+          ],
+        },
       ],
     },
     {
@@ -98,12 +106,45 @@ export const clientWork = {
         { figure: '70 s → 1.1 s', label: 'dashboard load time' },
         { figure: 'Daily', label: 'production deployments' },
       ],
-      infra: [
-        'Ran daily production deployments inside a fixed two-hour evening window, with backups and a rollback plan for each one.',
+      groups: [
+        {
+          label: 'Infrastructure',
+          items: [
+            'Ran daily production deployments inside a fixed two-hour evening window, with backups and a rollback plan for each one.',
+          ],
+        },
+        {
+          label: 'Code',
+          items: [
+            'Wrote the SAP integration with a colleague: systems exchange messages over ActiveMQ queues, supplier data is checked against SAP and internal records, and approved data is pushed back.',
+            'Rewrote the slow query behind a dashboard with a colleague, taking it from about 70 seconds to about 1.1.',
+          ],
+        },
       ],
-      code: [
-        'Wrote the SAP integration with a colleague: systems exchange messages over ActiveMQ queues, supplier data is checked against SAP and internal records, and approved data is pushed back.',
-        'Rewrote the slow query behind a dashboard with a colleague, taking it from about 70 seconds to about 1.1.',
+    },
+    {
+      client: 'A large engineering and shipbuilding company',
+      context: 'Their design teams work on the platform across four environments, from development to production.',
+      results: [
+        { figure: '4', label: 'environments installed and upgraded, with no rollbacks' },
+        { figure: '2', label: 'major platform releases rolled out' },
+      ],
+      groups: [
+        {
+          label: 'Infrastructure',
+          items: [
+            'Installed two major releases across development, QA, user testing and production, following the client’s own rollout plan: every service, web app, search index and dashboard.',
+            'Ran environment refreshes, copying production into test environments with database backup and restore.',
+            'Upgraded the Apache web server, and ran regular hardware, resource and health checks on every environment.',
+          ],
+        },
+        {
+          label: 'Troubleshooting',
+          items: [
+            'Tracked down slow search, thumbnails that would not generate, proxy errors and desktop apps that could not connect.',
+            'Wrote the operation guides and procedures their team uses for user setup and refreshes.',
+          ],
+        },
       ],
     },
   ],
@@ -136,7 +177,12 @@ export const tools = {
       what: 'A real-time operations dashboard for a multi-server enterprise stack.',
       body: 'Live CPU, memory and disk for every machine, start and stop services, follow logs, watch the database, and read licence and session reports, all from one screen. I built it for 3DEXPERIENCE environments, and it replaced five smaller tools I had written before.',
       stack: ['React and TypeScript', 'Node, Express and Socket.io', 'PowerShell and SSH'],
-      shot: null,
+      shot: {
+        src: 'shots/infrainsight.webp',
+        w: 1508,
+        h: 512,
+        alt: 'InfraInsight health view on demo data: four machines with live CPU and memory, one flagged critical',
+      },
     },
     {
       id: 'pcs',
@@ -146,8 +192,8 @@ export const tools = {
       stack: ['Spring Boot', 'React', 'SQLite'],
       shot: {
         src: 'shots/pcs.webp',
-        w: 1506,
-        h: 740,
+        w: 1512,
+        h: 668,
         alt: 'PCS Monitoring overview on demo data: one service down, two warnings, uptime and the four main applications',
       },
     },
@@ -157,7 +203,12 @@ export const tools = {
       what: 'A skill matrix and readiness dashboards for our team.',
       body: 'People rate their own skills, managers see how ready the team is for upcoming work, and reports go out on a schedule.',
       stack: ['React and TypeScript', 'Node and Express', 'LDAP sign-in and scheduled PDF reports'],
-      shot: null,
+      shot: {
+        src: 'shots/skills.webp',
+        w: 1234,
+        h: 669,
+        alt: 'Team skill matrix on demo data: eight people rated against a target level, with gaps highlighted',
+      },
     },
   ],
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 // Fluent Notes' own theme colours (from its styles.css).
 const COLOURS = [
@@ -11,9 +11,27 @@ const COLOURS = [
 // A taste of the app: type on it, change its colour. Nothing is saved.
 export default function StickyNote({ downloadHref }) {
   const [colour, setColour] = useState(COLOURS[0])
+  const wrap = useRef(null)
+
+  // a small wobble confirms the change, like a note being re-stuck
+  const pick = (c) => {
+    if (c.id === colour.id) return
+    setColour(c)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    wrap.current?.animate(
+      [
+        { transform: 'rotate(-1.8deg)' },
+        { transform: 'rotate(-3.4deg)', offset: 0.3 },
+        { transform: 'rotate(-0.9deg)', offset: 0.65 },
+        { transform: 'rotate(-1.8deg)' },
+      ],
+      { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    )
+  }
 
   return (
     <div className="note-stage">
+      <div className="note-wrap" ref={wrap}>
       <div className="note" style={{ '--note-bg': colour.bg, '--note-ink': colour.ink }}>
         <label className="visually-hidden" htmlFor="note-text">
           Sticky note. Type anything; it is not saved.
@@ -25,6 +43,7 @@ export default function StickyNote({ downloadHref }) {
           spellCheck="false"
         />
       </div>
+      </div>
       <div className="note-colours" role="group" aria-label="Note colour">
         {COLOURS.map((c) => (
           <button
@@ -34,7 +53,7 @@ export default function StickyNote({ downloadHref }) {
             aria-label={c.label}
             aria-pressed={c.id === colour.id}
             style={{ '--swatch': c.bg, '--swatch-edge': c.edge }}
-            onClick={() => setColour(c)}
+            onClick={() => pick(c)}
           />
         ))}
       </div>
