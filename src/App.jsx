@@ -51,6 +51,7 @@ function useReveal() {
       (el) => el.getBoundingClientRect().top > window.innerHeight,
     );
     els.forEach((el) => el.classList.add("is-hidden"));
+    // fires a little before a heading reaches the viewport, so it is already showing when it arrives
     const io = new IntersectionObserver(
       (entries) =>
         entries.forEach((e) => {
@@ -58,12 +59,27 @@ function useReveal() {
           e.target.classList.remove("is-hidden");
           io.unobserve(e.target);
         }),
-      { rootMargin: "0px 0px -12% 0px" },
+      { rootMargin: "0px 0px 25% 0px" },
     );
     els.forEach((el) => io.observe(el));
-    return () => {
+    // a jump from the nav or any in-page link shows every heading at once, with no fade
+    const showAll = () => {
       io.disconnect();
-      els.forEach((el) => el.classList.remove("is-hidden"));
+      els.forEach((el) => {
+        el.classList.add("no-fade");
+        el.classList.remove("is-hidden");
+      });
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("hashchange", showAll);
+    };
+    const onClick = (e) => {
+      if (e.target.closest?.('a[href^="#"]')) showAll();
+    };
+    document.addEventListener("click", onClick, true);
+    window.addEventListener("hashchange", showAll);
+    return () => {
+      showAll();
+      els.forEach((el) => el.classList.remove("no-fade"));
     };
   }, []);
 }
@@ -253,6 +269,14 @@ function Tool({ t, onZoom }) {
               loading="lazy"
               decoding="async"
             />
+            <span className="shot-hint" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="14" height="14">
+                <circle cx="7" cy="7" r="4.5" />
+                <path d="M10.4 10.4 14 14M7 5v4M5 7h4" />
+              </svg>
+              <span className="shot-hint-click">Click to enlarge</span>
+              <span className="shot-hint-tap">Tap to enlarge</span>
+            </span>
           </a>
         </figure>
       )}

@@ -32,10 +32,16 @@ export default function CountUp({ figure }) {
       ([e]) => {
         if (!e.isIntersecting) return
         io.disconnect()
-        const start = performance.now()
+        // The clock starts on the first frame's own timestamp: a frame time can be earlier than
+        // performance.now() read here, which made t negative and the figure dip below zero.
+        const lo = Math.min(spec.from, spec.to)
+        const hi = Math.max(spec.from, spec.to)
+        let start = null
         const tick = (now) => {
-          const t = Math.min(1, (now - start) / DURATION)
-          el.textContent = Math.round(spec.from + (spec.to - spec.from) * easeOut(t))
+          if (start === null) start = now
+          const t = Math.min(1, Math.max(0, (now - start) / DURATION))
+          const v = Math.round(spec.from + (spec.to - spec.from) * easeOut(t))
+          el.textContent = t >= 1 ? spec.to : Math.min(hi, Math.max(lo, v))
           if (t < 1) raf = requestAnimationFrame(tick)
         }
         raf = requestAnimationFrame(tick)
