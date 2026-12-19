@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import HeroStack from "./components/stack/HeroStack";
 import {
   person,
   sections,
@@ -209,7 +210,7 @@ function Project({ data, demo, id }) {
 
 function Case({ c }) {
   return (
-    <article className="case">
+    <article className="case" id={`case-${c.flow}`}>
       <div className="case-lead">
         <p className="case-kind">{c.kind}</p>
         <h3>{c.client}</h3>
@@ -303,15 +304,18 @@ export default function App() {
       <main id="top">
         <Spine />
         <section className="hero wrap" aria-labelledby="headline">
-          <h1 id="headline">
-            {person.headline[0]}
-            <br />
-            {person.headline[1].replace(/\.$/, "")}
-            <span className="stop" aria-hidden="true" />
-            <span className="visually-hidden">.</span>
-          </h1>
-          <p className="hero-intro">{person.intro}</p>
-          <Links />
+          <div className="hero-copy">
+            <h1 id="headline">
+              {person.headline[0]}
+              <br />
+              {person.headline[1].replace(/\.$/, "")}
+              <span className="stop" aria-hidden="true" />
+              <span className="visually-hidden">.</span>
+            </h1>
+            <p className="hero-intro">{person.intro}</p>
+            <Links />
+          </div>
+          <HeroStack />
         </section>
 
         <section
