@@ -421,17 +421,20 @@ a {
 }
 @media (min-width: 1200px) {
   .hero {
-    grid-template-columns: minmax(0, 31fr) minmax(0, 19fr);
+    grid-template-columns: minmax(0, 30fr) minmax(0, 20fr);
     column-gap: var(--s4);
     align-items: center;
   }
   /* as large as the text column allows: both headline lines still fit on one line each */
   .hero h1 {
-    font-size: min(var(--t-hero), calc((min(100vw - 2 * var(--gutter), var(--max)) - var(--s4)) * 0.62 / 6.6));
+    font-size: min(var(--t-hero), calc((min(100vw - 2 * var(--gutter), var(--max)) - var(--s4)) * 0.6 / 6.6));
   }
+  /* the canvas reaches into the page margin, so the labels' room does not shrink the stack */
   .hero-stack {
     width: auto;
     height: clamp(32rem, 40vw, 38rem);
+    margin-right: calc(-1 * var(--gutter));
+    margin-left: calc(-0.5 * var(--s4));
   }
 }
 @media (max-width: 899px) {

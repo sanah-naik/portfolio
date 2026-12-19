@@ -86,7 +86,7 @@ function Scene({ ctl, labels, onHover }) {
     if (!width || !height || LAYERS.some((_, i) => !els[i])) return false
     st.boxes = LAYERS.map((_, i) => [els[i].offsetWidth, els[i].offsetHeight])
     const padX = 8
-    const bleed = 32 // a label may run a little into the page gutter (at least 45px wide here)
+    const bleed = 0 // the canvas itself already reaches into the page margin
     const padY = 18
     for (let pass = 0; pass < 6; pass++) {
       placeCamera()
