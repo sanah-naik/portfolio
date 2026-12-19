@@ -24,7 +24,7 @@ const BLUE = new THREE.Color('#3368a0')
 
 const noRaycast = () => null
 
-function Slab({ layer, refs, onHover, onGo, index }) {
+function Slab({ layer, refs, onHover, index }) {
   return (
     <mesh
       ref={(m) => (refs.mesh = m)}
@@ -35,11 +35,6 @@ function Slab({ layer, refs, onHover, onGo, index }) {
         onHover(index)
       }}
       onPointerOut={() => onHover(null)}
-      onClick={(e) => {
-        e.stopPropagation()
-        if (e.delta > 6) return // that was a drag, not a click
-        onGo(index)
-      }}
     >
       <boxGeometry args={[W, H, D]} />
       <meshStandardMaterial ref={(m) => (refs.mat = m)} color={CREAM} roughness={0.9} metalness={0} emissive={BLUE} emissiveIntensity={0} />
@@ -58,33 +53,81 @@ function Slab({ layer, refs, onHover, onGo, index }) {
   )
 }
 
-function Scene({ ctl, labels, wrap, onHover, onGo }) {
+function Scene({ ctl, labels, onHover }) {
   const group = useRef(null)
   const slabs = useMemo(() => LAYERS.map(() => ({})), [])
   const camera = useThree((s) => s.camera)
   const invalidate = useThree((s) => s.invalidate)
   const size = useThree((s) => s.size)
-  const st = useRef({ e: ctl.current.exploded ? 1 : 0, rx: 0, ry: 0, hl: [0, 0, 0, 0], lastE: -1, shift: 0, boxes: [] }).current
+  const st = useRef({ e: ctl.current.exploded ? 1 : 0, rx: 0, ry: 0, hl: [0, 0, 0, 0], shift: 0, lift: 0, zoom: 1, boxes: [], fitted: false }).current
   const v = useMemo(() => new THREE.Vector3(), [])
-  const aim = useMemo(() => ({ pos: camera.position.clone(), right: new THREE.Vector3(), target: new THREE.Vector3() }), [camera])
+  const aim = useMemo(
+    () => ({ pos: camera.position.clone(), dir: new THREE.Vector3(), right: new THREE.Vector3(), up: new THREE.Vector3(), target: new THREE.Vector3() }),
+    [camera],
+  )
 
-  // slides the view sideways (in screen space) by st.shift world units
+  // slides the view across and up the screen by st.shift and st.lift world units, and zooms it
   const placeCamera = () => {
-    aim.right.subVectors(LOOK, aim.pos).cross(camera.up).normalize()
-    camera.position.copy(aim.pos).addScaledVector(aim.right, st.shift)
-    aim.target.copy(LOOK).addScaledVector(aim.right, st.shift)
+    aim.dir.subVectors(LOOK, aim.pos).normalize()
+    aim.right.crossVectors(aim.dir, camera.up).normalize()
+    aim.up.crossVectors(aim.right, aim.dir).normalize()
+    camera.position.copy(aim.pos).addScaledVector(aim.right, st.shift).addScaledVector(aim.up, st.lift)
+    aim.target.copy(LOOK).addScaledVector(aim.right, st.shift).addScaledVector(aim.up, st.lift)
     camera.lookAt(aim.target)
+    camera.zoom = st.zoom
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+  }
+
+  /* Frames the stack so the open stack and its labels fill the canvas without spilling out:
+     measures the exploded slabs and the labels, then zooms and centres. Runs once per size. */
+  const fit = (width, height) => {
+    const els = labels.current
+    if (!width || !height || LAYERS.some((_, i) => !els[i])) return false
+    st.boxes = LAYERS.map((_, i) => [els[i].offsetWidth, els[i].offsetHeight])
+    const padX = 8
+    const bleed = 32 // a label may run a little into the page gutter (at least 45px wide here)
+    const padY = 18
+    for (let pass = 0; pass < 6; pass++) {
+      placeCamera()
+      let minX = Infinity
+      let maxX = -Infinity
+      let minY = Infinity
+      let maxY = -Infinity
+      LAYERS.forEach((_, i) => {
+        const yc = (1.5 - i) * (H + GAP_OPEN)
+        let anchor = null
+        for (const sx of [-1, 1])
+          for (const sy of [-1, 0, 1])
+            for (const sz of [-1, 1]) {
+              v.set((sx * W) / 2, yc + (sy * H) / 2, (sz * D) / 2).project(camera)
+              const x = ((v.x + 1) / 2) * width
+              const y = ((1 - v.y) / 2) * height
+              minX = Math.min(minX, x)
+              maxX = Math.max(maxX, x)
+              minY = Math.min(minY, y)
+              maxY = Math.max(maxY, y)
+              if (sy === 0 && (!anchor || x > anchor[0])) anchor = [x, y]
+            }
+        maxX = Math.max(maxX, anchor[0] + st.boxes[i][0])
+      })
+      const k = Math.min((width - padX + bleed - padX) / (maxX - minX), (height - 2 * padY) / (maxY - minY))
+      const perPx = (2 * camera.position.distanceTo(aim.target) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / (height * st.zoom)
+      st.shift += ((minX + maxX) / 2 - (padX + width + bleed) / 2) * perPx
+      st.lift += (height / 2 - (minY + maxY) / 2) * perPx
+      st.zoom = THREE.MathUtils.clamp(st.zoom * k, 0.4, 1.6)
+    }
+    placeCamera()
+    return true
   }
 
   useLayoutEffect(() => {
     ctl.current.invalidate = invalidate
   }, [ctl, invalidate])
 
-  // on every resize, start centred again and let the labels push the view back if they need room
+  // a new size frames the stack again
   useLayoutEffect(() => {
-    st.shift = 0
-    st.boxes = []
-    placeCamera()
+    st.fitted = false
     invalidate()
   }, [size.width, size.height]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -105,7 +148,8 @@ function Scene({ ctl, labels, wrap, onHover, onGo }) {
     g.rotation.set(st.rx, st.ry, 0)
     g.position.y = reduced ? 0 : Math.sin(t * 0.9) * 0.04
 
-    let busy = Math.abs(st.e - eTarget) > 0.002 || Math.abs(st.ry - c.rot.y) > 0.001 || Math.abs(st.rx - c.rot.x) > 0.001
+    if (!st.fitted) st.fitted = fit(state.size.width, state.size.height)
+    let busy = !st.fitted || Math.abs(st.e - eTarget) > 0.002 || Math.abs(st.ry - c.rot.y) > 0.001 || Math.abs(st.rx - c.rot.x) > 0.001
     const gap = GAP_REST + (GAP_OPEN - GAP_REST) * st.e
     const now = performance.now()
 
@@ -128,14 +172,13 @@ function Scene({ ctl, labels, wrap, onHover, onGo }) {
       s.icon.material.color.lerpColors(NAVY, BLUE, h)
     })
 
-    // labels sit just right of each slab, wherever the slab is on screen
+    // each label hangs off its slab's right-hand corner by a short leader line
     g.updateMatrixWorld()
     const { width, height } = state.size
     const toScreen = () => {
       v.project(camera)
       return [((v.x + 1) / 2) * width, ((1 - v.y) / 2) * height]
     }
-    let reach = 0
     slabs.forEach((s, i) => {
       let best = null
       for (const sx of [-1, 1])
@@ -145,29 +188,15 @@ function Scene({ ctl, labels, wrap, onHover, onGo }) {
           if (!best || p[0] > best[0]) best = p
         }
       const el = labels.current[i]
-      if (!el) return
-      // measured once per size, so the frame loop never forces a layout
-      const box = st.boxes[i] || (st.boxes[i] = [el.offsetWidth, el.offsetHeight])
-      const x = best[0] + 14
-      el.style.transform = `translate(${x.toFixed(1)}px, ${(best[1] - box[1] / 2).toFixed(1)}px)`
-      reach = Math.max(reach, x + box[0])
+      const box = st.boxes[i] // measured in fit(), so the frame loop never forces a layout
+      if (el && box) el.style.transform = `translate(${best[0].toFixed(1)}px, ${(best[1] - box[1] / 2).toFixed(1)}px)`
     })
-    // a label may run a little into the page gutter, never past it
-    const room = width + 24
-    if (reach > room && !c.dragging && Math.abs(st.ry) < 0.02) {
-      const worldPerPx = (2 * camera.position.distanceTo(aim.target) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / height
-      st.shift += (reach - room + 2) * worldPerPx
-      placeCamera()
-      busy = true
-    }
     slabs[0].mesh.localToWorld(v.set(0, H / 2, 0))
     const top = toScreen()
     c.topCenter = { x: top[0], y: top[1] }
 
-    if (Math.abs(st.e - st.lastE) > 0.001) {
-      wrap.current?.style.setProperty('--e', st.e.toFixed(3))
-      st.lastE = st.e
-    }
+    // slabs moving under a still pointer: re-check which one it is over
+    if (Math.abs(st.e - eTarget) > 0.002) state.events.update?.()
     if (busy) state.invalidate()
   })
 
@@ -193,7 +222,7 @@ function Scene({ ctl, labels, wrap, onHover, onGo }) {
       />
       <group ref={group}>
         {LAYERS.map((layer, i) => (
-          <Slab key={layer.name} index={i} layer={layer} refs={slabs[i]} onHover={onHover} onGo={onGo} />
+          <Slab key={layer.name} index={i} layer={layer} refs={slabs[i]} onHover={onHover} />
         ))}
       </group>
       <mesh rotation-x={-Math.PI / 2} position-y={-1.95} receiveShadow raycast={noRaycast}>
@@ -204,7 +233,7 @@ function Scene({ ctl, labels, wrap, onHover, onGo }) {
   )
 }
 
-export default function Stack3D({ ctl, labels, wrap, onHover, onGo, onReady, running }) {
+export default function Stack3D({ ctl, labels, onHover, onReady, running }) {
   return (
     <Canvas
       className="stack-canvas"
@@ -218,7 +247,7 @@ export default function Stack3D({ ctl, labels, wrap, onHover, onGo, onReady, run
       onCreated={() => requestAnimationFrame(() => requestAnimationFrame(onReady))}
       onPointerMissed={() => onHover(null)}
     >
-      <Scene ctl={ctl} labels={labels} wrap={wrap} onHover={onHover} onGo={onGo} />
+      <Scene ctl={ctl} labels={labels} onHover={onHover} />
     </Canvas>
   )
 }

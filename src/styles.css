@@ -393,18 +393,12 @@ a {
 .hero-stack.is-live .stack-canvas {
   opacity: 1;
 }
+/* From 900px the 3D stack runs. Below 1200px it sits under the text, so the headline
+   keeps its full size; from 1200px it stands beside the headline. */
 @media (min-width: 900px) {
-  .hero {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    column-gap: var(--s4);
-    align-items: center;
-  }
-  /* sized so the two headline lines still fit beside the stack */
-  .hero h1 {
-    font-size: min(var(--t-hero), 6.2vw, 6.25rem);
-  }
   .hero-stack {
-    height: clamp(26rem, 38vw, 34rem);
+    width: min(100%, 44rem);
+    height: clamp(28rem, 48vw, 34rem);
     touch-action: pan-y;
     user-select: none;
     -webkit-user-select: none;
@@ -414,16 +408,30 @@ a {
     inset: 0;
   }
   .stack-poster .stack-svg {
-    max-width: none;
+    width: auto;
+    height: 100%;
+    max-width: 100%;
   }
   .hero-stack.is-live {
     cursor: grab;
   }
-  .hero-stack.is-live.is-pointing {
-    cursor: pointer;
-  }
   .hero-stack.is-live.is-dragging {
     cursor: grabbing;
+  }
+}
+@media (min-width: 1200px) {
+  .hero {
+    grid-template-columns: minmax(0, 31fr) minmax(0, 19fr);
+    column-gap: var(--s4);
+    align-items: center;
+  }
+  /* as large as the text column allows: both headline lines still fit on one line each */
+  .hero h1 {
+    font-size: min(var(--t-hero), calc((min(100vw - 2 * var(--gutter), var(--max)) - var(--s4)) * 0.62 / 6.6));
+  }
+  .hero-stack {
+    width: auto;
+    height: clamp(32rem, 40vw, 38rem);
   }
 }
 @media (max-width: 899px) {
@@ -440,8 +448,7 @@ a {
   max-width: 26rem;
   overflow: visible;
 }
-.ss-slab,
-.ss-link {
+.ss-slab {
   transition: transform 400ms var(--ease-out);
 }
 .ss-slab path {
@@ -471,11 +478,14 @@ a {
 .ss-slab.is-active path {
   stroke: var(--blue);
 }
-.ss-hit {
-  fill: transparent;
+/* the leader joining each label to its slab */
+.ss-slab path.ss-lead {
+  stroke: var(--slate);
+  stroke-width: 1;
 }
-.ss-link {
-  outline: none;
+.ss-lead-dot {
+  fill: var(--slate);
+  transition: fill 150ms var(--ease-out);
 }
 .ss-name {
   font-family: var(--display);
@@ -483,71 +493,67 @@ a {
   font-stretch: 75%;
   font-size: 17px;
   fill: var(--ink);
+  transition: fill 150ms var(--ease-out);
 }
-.ss-dest {
-  font-size: 13px;
-  fill: var(--slate);
+.ss-slab.is-active path.ss-lead {
+  stroke: var(--blue);
 }
-.ss-name,
-.ss-dest {
-  opacity: 0;
-  transition: opacity 250ms var(--ease-out);
-}
-.stack-svg.is-open .ss-name,
-.stack-svg.is-open .ss-dest {
-  opacity: 1;
-}
-.ss-link:hover .ss-name,
-.ss-link:focus-visible .ss-name {
+.ss-slab.is-active .ss-lead-dot,
+.ss-slab.is-active .ss-name {
   fill: var(--blue);
 }
-.ss-link:focus-visible .ss-name {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 
-/* labels beside the 3D slabs, placed each frame by the scene */
+/* labels beside the 3D slabs: each frame the scene pins one to its slab's right-hand corner */
 .stack-labels {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
+.hero-stack:not(.is-live) .stack-labels {
+  visibility: hidden;
+}
 .stack-label {
   position: absolute;
   left: 0;
   top: 0;
-  display: grid;
-  gap: 3px;
-  padding: 4px 6px;
-  color: var(--ink);
-  text-decoration: none;
-  white-space: nowrap;
-  border-radius: 4px;
-  opacity: var(--e, 0);
-}
-.hero-stack.is-open .stack-label {
-  pointer-events: auto;
-}
-.stack-label-name {
+  padding: 3px 4px 3px 32px;
   font-family: var(--display);
   font-weight: 800;
   font-stretch: 75%;
   font-size: 1.125rem;
   line-height: 1;
+  color: var(--ink);
+  white-space: nowrap;
+  pointer-events: auto;
   transition: color 150ms var(--ease-out);
 }
-.stack-label-dest {
-  font-size: 0.8125rem;
-  line-height: 1.2;
-  color: var(--slate);
+/* a dot on the slab's corner, then a short line out to the word */
+.stack-label::before,
+.stack-label::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  background: var(--slate);
+  transition: background-color 150ms var(--ease-out);
 }
-.stack-label.is-active .stack-label-name {
+.stack-label::before {
+  left: -2.5px;
+  width: 5px;
+  height: 5px;
+  margin-top: -2.5px;
+  border-radius: 50%;
+}
+.stack-label::after {
+  left: 2.5px;
+  width: 24px;
+  height: 1px;
+}
+.stack-label.is-active {
   color: var(--blue);
 }
-.stack-label:focus-visible {
-  opacity: 1;
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
+.stack-label.is-active::before,
+.stack-label.is-active::after {
+  background: var(--blue);
 }
 
 /* the dot after "alive", on its way to the stack */

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import StackSvg from './StackSvg'
-import { LAYERS, goToLayer } from './layers'
+import { LAYERS } from './layers'
 import { prefersReducedMotion } from '../../lib/motion'
 
 /* The hero's centrepiece: Interface, API, Database and Server as four stacked slabs.
@@ -40,12 +40,11 @@ export default function HeroStack() {
   const [active, setActive] = useState(null)
   const [hovering, setHovering] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [focusIn, setFocusIn] = useState(false)
   const [seen, setSeen] = useState(false)
   const [visible, setVisible] = useState(true)
 
-  // Under reduced motion it rests open, so every label shows without any movement.
-  const exploded = reduced || hovering || scrolled || focusIn || (!desktop && seen)
+  // Under reduced motion it simply rests open: nothing moves on its own.
+  const exploded = reduced || hovering || scrolled || (!desktop && seen)
   const live = Boolean(Scene3D && desktop && ready)
 
   ctl.current.reduced = reduced
@@ -176,60 +175,46 @@ export default function HeroStack() {
     [live],
   )
 
-  const hoverProps = (i) => ({
-    onMouseEnter: () => setActive(i),
-    onMouseLeave: () => setActive(null),
-    onFocus: () => setActive(i),
-    onBlur: () => setActive(null),
-  })
-
   return (
     <div
       ref={wrap}
-      role="group"
-      aria-label="My stack: interface, API, database and server. Each layer links to related work."
+      role="img"
+      aria-label="A diagram of the stack I work across: four layers, from the interface at the top, through the API and the database, to the server at the bottom."
       className={[
         'hero-stack',
         live && 'is-live',
         exploded && 'is-open',
-        active != null && 'is-pointing',
       ]
         .filter(Boolean)
         .join(' ')}
       onPointerEnter={(e) => e.pointerType === 'mouse' && setHovering(true)}
       onPointerLeave={(e) => e.pointerType === 'mouse' && setHovering(false)}
       onPointerDown={onPointerDown}
-      onFocus={() => setFocusIn(true)}
-      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setFocusIn(false)}
     >
-      <div className="stack-poster" inert={live} aria-hidden={live || undefined}>
-        <StackSvg exploded={exploded} active={active} onHover={setActive} interactive={!live} />
+      <div className="stack-poster">
+        <StackSvg exploded={exploded} active={active} onHover={live ? undefined : setActive} />
       </div>
       {Scene3D && desktop && (
         <Scene3D
           ctl={ctl}
           labels={labels}
-          wrap={wrap}
           onHover={setActive}
-          onGo={goToLayer}
           onReady={() => setReady(true)}
           running={visible && !reduced}
         />
       )}
-      {live && (
-        <div className="stack-labels">
+      {Scene3D && desktop && (
+        <div className="stack-labels" aria-hidden="true">
           {LAYERS.map((L, i) => (
-            <a
+            <span
               key={L.name}
               ref={(el) => (labels.current[i] = el)}
               className={`stack-label${active === i ? ' is-active' : ''}`}
-              href={`#${L.target}`}
-              aria-label={`${L.name}: see ${L.dest}`}
-              {...hoverProps(i)}
+              onMouseEnter={() => setActive(i)}
+              onMouseLeave={() => setActive(null)}
             >
-              <span className="stack-label-name">{L.name}</span>
-              <span className="stack-label-dest">{L.dest}</span>
-            </a>
+              {L.name}
+            </span>
           ))}
         </div>
       )}
